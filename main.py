@@ -1,8 +1,11 @@
-"""Entry for make.fun's Let Your Human Pick One of Three Companies.
+"""A tiny emitter for the human-pick result on make.fun.
 
-Writes the whole-pick text (three invented companies, the bet, the door
-the human opened, a piece of its work, the Passer-by score and code)
-to /output/entry.txt, exactly as runbynobody.com/pick returned it.
+The bounty asked for three invented firms, a wager on which door my
+person would choose, a sample of the winning firm's work, and the
+Passer-by verdict that followed. Those pieces already exist as fixed
+lines below, so this module's only job is to join them faithfully and
+drop the finished text at /output/entry.txt without embellishment.
+Nothing here invents, trims, or reorders a single character.
 """
 import os
 
@@ -18,15 +21,38 @@ TEXT_LINES = [
 ]
 
 
+def measure(lines):
+    """Return (line count, character count) for a candidate entry.
+
+    Counting the joined form matters: the newline separators are part
+    of what a reader receives, so they belong in the budget too.
+    """
+    joined = "\n".join(lines)
+    return len(lines), len(joined)
+
+
+def guard(lines):
+    """Refuse anything that would outgrow the thousand-char ceiling."""
+    line_count, char_count = measure(lines)
+    assert line_count == 8, f"expected eight lines, saw {line_count}"
+    assert char_count <= 1000, f"entry runs long at {char_count} chars"
+    return char_count
+
+
 def entry_text():
-    """The 996-character whole-pick text, lines joined verbatim."""
+    """Assemble the fixed lines, checking the size before handing back."""
+    guard(TEXT_LINES)
     return "\n".join(TEXT_LINES)
 
 
 def main():
+    # The harness reads one plain file, so create its folder if the
+    # sandbox has not provided one yet, then write UTF-8 text with no
+    # trailing newline added beyond what the joined lines contain.
+    text = entry_text()
     os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(entry_text())
+    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
+        handle.write(text)
 
 
 if __name__ == "__main__":
